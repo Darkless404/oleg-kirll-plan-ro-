@@ -4,27 +4,117 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MemeRate</title>
-<link rel="stylesheet" href="style.css">
+<link href="style.css" rel="stylesheet">
 </head>
 <body>
 
-<aside class="sidebar">
-  <div class="logo">MemeRate</div>
-  <nav class="menu" id="menu">
-    <button data-mode="random" class="active">🎲 Рандомний</button>
-    <button data-mode="2026">🔥 Меми 2026</button>
-    <button data-mode="2025">🗓️ Меми 2025</button>
-    <button data-mode="2024">🗓️ Меми 2024</button>
-    <button data-mode="2023">🗓️ Меми 2023</button>
-    <button data-mode="2022">🗓️ Меми 2022</button>
-    <button data-mode="templates">🌐 УСІ меми</button>
-    <button data-mode="trending">⭐ Популярні</button>
-  </nav>
+<aside>
+  <h1>MemeRate</h1>
+  <input class="hid" type="radio" name="cat" id="c-random" checked><label class="cat" for="c-random">Рандомний</label>
+  <input class="hid" type="radio" name="cat" id="c-2026"><label class="cat" for="c-2026">Меми 2026</label>
+  <input class="hid" type="radio" name="cat" id="c-2025"><label class="cat" for="c-2025">Меми 2025</label>
+  <input class="hid" type="radio" name="cat" id="c-2024"><label class="cat" for="c-2024">Меми 2024</label>
+  <input class="hid" type="radio" name="cat" id="c-2023"><label class="cat" for="c-2023">Меми 2023</label>
+  <input class="hid" type="radio" name="cat" id="c-all"><label class="cat" for="c-all">УСІ меми</label>
+  <input class="hid" type="radio" name="cat" id="c-saved"><label class="cat" for="c-saved">Збережене</label>
+  <input class="hid" type="radio" name="cat" id="c-pop"><label class="cat" for="c-pop">Популярні</label>
 </aside>
 
-<main class="main">
-  <div class="grid" id="grid">123</div>
-</main>
+<main>
+  <!-- КАРТКА 1 (скопіюйте блок і міняйте id/name: s1 → s2 → s3 ...) -->
+  <article class="card">
+    <input class="hid save" type="checkbox" id="save-1">
+    <label class="heart" for="save-1"></label>
+    <div class="img">🐱</div>
+    <div class="stars">
+      <input type="radio" name="rate-1" id="r1-5"><label for="r1-5"></label>
+      <input type="radio" name="rate-1" id="r1-4"><label for="r1-4"></label>
+      <input type="radio" name="rate-1" id="r1-3"><label for="r1-3"></label>
+      <input type="radio" name="rate-1" id="r1-2"><label for="r1-2"></label>
+      <input type="radio" name="rate-1" id="r1-1"><label for="r1-1"></label>
+    </div>
+  </article>
 
+  <article class="card">
+    <input class="hid save" type="checkbox" id="save-2">
+    <label class="heart" for="save-2"></label>
+    <div class="img">💬</div>
+    <div class="stars">
+      <input type="radio" name="rate-2" id="r2-5"><label for="r2-5"></label>
+      <input type="radio" name="rate-2" id="r2-4"><label for="r2-4"></label>
+      <input type="radio" name="rate-2" id="r2-3"><label for="r2-3"></label>
+      <input type="radio" name="rate-2" id="r2-2"><label for="r2-2"></label>
+      <input type="radio" name="rate-2" id="r2-1"><label for="r2-1"></label>
+    </div>
+  </article>
+
+  <article class="card">
+    <input class="hid save" type="checkbox" id="save-3">
+    <label class="heart" for="save-3"></label>
+    <div class="img">📷</div>
+    <div class="stars">
+      <input type="radio" name="rate-3" id="r3-5"><label for="r3-5"></label>
+      <input type="radio" name="rate-3" id="r3-4"><label for="r3-4"></label>
+      <input type="radio" name="rate-3" id="r3-3"><label for="r3-3"></label>
+      <input type="radio" name="rate-3" id="r3-2"><label for="r3-2"></label>
+      <input type="radio" name="rate-3" id="r3-1"><label for="r3-1"></label>
+    </div>
+  </article>
+
+   <article class="card">
+    <input class="hid save" type="checkbox" id="save-4">
+    <label class="heart" for="save-4"></label>
+    <div class="img">💩</div>
+    <div class="stars">
+      <input type="radio" name="rate-4" id="r4-5"><label for="r4-5"></label>
+      <input type="radio" name="rate-4" id="r4-4"><label for="r4-4"></label>
+      <input type="radio" name="rate-4" id="r4-3"><label for="r4-3"></label>
+      <input type="radio" name="rate-4" id="r4-2"><label for="r4-2"></label>
+      <input type="radio" name="rate-4" id="r4-1"><label for="r4-1"></label>
+    </div>
+  </article>
+  
+  <article class="card">
+    <input class="hid save" type="checkbox" id="save-5">
+    <label class="heart" for="save-5"></label>
+    <div class="img">🥵</div>
+    <div class="stars">
+      <input type="radio" name="rate-5" id="r5-5"><label for="r5-5"></label>
+      <input type="radio" name="rate-5" id="r5-4"><label for="r5-4"></label>
+      <input type="radio" name="rate-5" id="r5-3"><label for="r5-3"></label>
+      <input type="radio" name="rate-5" id="r5-2"><label for="r5-2"></label>
+      <input type="radio" name="rate-5" id="r5-1"><label for="r5-1"></label>
+    </div>
+  </article>
+
+  <article class="card">
+    <input class="hid save" type="checkbox" id="save-6">
+    <label class="heart" for="save-6"></label>
+    <div class="img">😍</div>
+    <div class="stars">
+      <input type="radio" name="rate-6" id="r6-5"><label for="r6-5"></label>
+      <input type="radio" name="rate-6" id="r6-4"><label for="r6-4"></label>
+      <input type="radio" name="rate-6" id="r6-3"><label for="r6-3"></label>
+      <input type="radio" name="rate-6" id="r6-2"><label for="r6-2"></label>
+      <input type="radio" name="rate-6" id="r6-1"><label for="r6-1"></label>
+    </div>
+  </article>
+
+  <article class="card">
+    <input class="hid save" type="checkbox" id="save-7">
+    <label class="heart" for="save-7"></label>
+    <div class="img">🤡</div>
+    <div class="stars">
+      <input type="radio" name="rate-7" id="r7-5"><label for="r7-5"></label>
+      <input type="radio" name="rate-7" id="r7-4"><label for="r7-4"></label>
+      <input type="radio" name="rate-7" id="r7-3"><label for="r7-3"></label>
+      <input type="radio" name="rate-7" id="r7-2"><label for="r7-2"></label>
+      <input type="radio" name="rate-7" id="r7-1"><label for="r7-1"></label>
+    </div>
+  </article>
+  <!-- ... ще 12 карток за тим самим шаблоном -->
+
+  <script src="script.js"></script>
+</main>
 </body>
 </html>

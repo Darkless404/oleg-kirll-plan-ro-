@@ -1,0 +1,62 @@
+:root{
+    --bg:#0b0e1f; --panel:#12162b; --card:#171b33;
+    --cyan:#5ff0e6; --purple:#a855f7; --blue:#4f7cff; --text:#dfe6ff;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{
+    font-family:system-ui,sans-serif;color:var(--text);
+    background:radial-gradient(circle at 60% 60%,#1b1f4a 0,var(--bg) 60%);
+    min-height:100vh;display:flex;
+  }
+  input.hid{position:absolute;opacity:0;pointer-events:none}
+
+  /* ---------- Сайдбар ---------- */
+  aside{width:200px;padding:20px 14px;background:var(--panel);
+        display:flex;flex-direction:column;gap:14px}
+  aside h1{text-align:center;color:var(--cyan);font-size:22px;margin-bottom:6px}
+  .cat{
+    display:block;padding:14px 10px;text-align:center;cursor:pointer;
+    border-radius:10px;background:#1a1e38;border:1px solid #2b3160;
+    transition:.2s;
+  }
+  .cat:hover{                      /* підсвічування при наведенні */
+    border-color:var(--cyan);color:var(--cyan);
+    box-shadow:0 0 14px rgba(95,240,230,.45);
+  }
+  input.hid:checked + .cat{        /* активна категорія */
+    border-color:var(--cyan);color:var(--cyan);
+    background:rgba(95,240,230,.12);
+    box-shadow:0 0 14px rgba(95,240,230,.45);
+  }
+
+  /* ---------- Сітка ---------- */
+  main{flex:1;padding:40px 50px;
+       display:grid;grid-template-columns:repeat(5,1fr);gap:28px 22px;
+       align-content:start}
+  .card{
+    position:relative;aspect-ratio:3/4;border-radius:12px;overflow:hidden;
+    background:var(--card);border:1px solid #2b3160;
+    display:flex;flex-direction:column;
+  }
+  .card .img{flex:1;display:grid;place-items:center;font-size:42px;opacity:.5;
+             background-size:cover;background-position:center}
+
+  /* ---------- Серце (зберегти) ---------- */
+  .heart{position:absolute;top:8px;right:8px;cursor:pointer;
+         font-size:20px;color:var(--blue);z-index:2}
+  .heart::before{content:"♡"}
+  input.save:checked ~ .heart::before{content:"♥";color:#ff4d8d;
+         text-shadow:0 0 8px #ff4d8d}
+
+  /* ---------- Зірки ---------- */
+  .stars{display:flex;flex-direction:row-reverse;justify-content:center;
+         padding:8px;background:rgba(10,12,30,.7)}
+  .stars input{position:absolute;opacity:0}
+  .stars label{font-size:22px;cursor:pointer;color:#3a3f66;transition:.15s}
+  .stars label::before{content:"★"}
+  /* натиснута зірка + усі ліворуч від неї */
+  .stars input:checked ~ label,
+  .stars label:hover,
+  .stars label:hover ~ label{
+    color:var(--purple);text-shadow:0 0 8px rgba(168,85,247,.7);
+  }
