@@ -1,108 +1,187 @@
-:root{
-  --navy:#00122b;        /* фон сторінки */
-  --card:#c8daf5;        /* тіло картки */
-  --card-edge:#2aa8ff;   /* блакитне світіння картки */
-  --bar:#3d3a7c;         /* фіолетова смуга зірок */
-  --btn-dark:rgba(88,78,165,.88);   /* кнопка у спокої */
-  --btn-dark-text:#a79cff;
-  --btn-light:rgba(111,196,226,.95);/* кнопка при наведенні */
-  --btn-light-text:#5a4fd6;
-  --heart:#5560e0;
-  --heart-saved:#23233f;
-  --star-off:#4ab4e6;
-  --star-on:#c9bcff;
-  --side:210px;
-}
-*{box-sizing:border-box;margin:0}
-body{
-  font-family:system-ui,sans-serif;color:#dfe9ff;
-  background:var(--navy);min-height:100vh;
-}
-input.hid{position:absolute;opacity:0;pointer-events:none}
-.bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+const API = 'https://meme-api.com/gimme';
+const KEY = 'memerate:v1';
+const grid = document.getElementById('memes');
+const status = document.getElementById('status');
+const heading = document.getElementById('heading');
+const refresh = document.getElementById('refresh');
+const buttons = Object.fromEntries(['all', 'saved', 'random'].map(name => [name, document.getElementById(name)]));
 
-/* ---------- Ліва смуга ---------- */
-aside{
-  position:fixed;top:0;bottom:0;left:0;width:var(--side);
-  padding:24px 16px;display:flex;flex-direction:column;gap:14px;
-  align-items:stretch;
+function readStore() {
+  try {
+    const value = JSON.parse(localStorage.getItem(KEY));
+    if (value && typeof value === 'object') return value;
+  } catch { /* Start with an empty collection when browser storage is unavailable. */ }
+  return { saved: {}, ratings: {} };
 }
-.strip{position:absolute;inset:0;width:100%;height:100%;z-index:0}
-aside::after{               /* світіння на краю смуги */
-  content:"";position:absolute;top:0;bottom:0;right:-28px;width:28px;
-  background:linear-gradient(90deg,#0b6f8c,rgba(0,18,43,0));
-  pointer-events:none;
-}
-aside h1,aside .cat{position:relative;z-index:1}
-aside h1{text-align:center;font-size:22px;margin-bottom:10px;color:#eaf2ff;
-         text-shadow:0 0 12px rgba(0,18,43,.6)}
+const store = readStore();
+store.saved ??= {};
+store.ratings ??= {};
+let allMemes = [];
+let randomMeme = null;
+let view = 'all';
+let requestId = 0;
 
-/* ---------- Кнопки: темні, світлі лише при наведенні ---------- */
-.cat,#more{
-  display:block;padding:12px 14px;cursor:pointer;text-align:center;
-  font:600 13px/1.2 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;
-  color:var(--btn-dark-text);background:var(--btn-dark);
-  border:1px solid rgba(160,180,255,.35);
-  transition:background .2s,color .2s,box-shadow .2s,border-color .2s;
-}
-input.hid:checked + .cat{          /* активний розділ: темний, але з контуром */
-  border-color:var(--card-edge);box-shadow:0 0 10px rgba(42,168,255,.55);
-}
-.cat:hover,#more:hover,
-input.hid:focus-visible + .cat{    /* світла кнопка — тільки при наведенні */
-  background:var(--btn-light);color:var(--btn-light-text);
+function persist() {
+  try { localStorage.setItem(KEY, JSON.stringify(store)); }
+  catch { status.textContent = 'Не вдалося зберегти зміни в цьому браузері.'; }
 }
 
-/* ---------- Сітка ---------- */
-main{
-  margin-left:calc(var(--side) + 28px);padding:40px 50px;
-  display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));
-  gap:28px 24px;align-content:start;
+function normalize(item) {
+  if (!item || item.nsfw || item.spoiler || typeof item.url !== 'string' ||
+      typeof item.postLink !== 'string' || !/^https:\/\//.test(item.url) ||
+      !/^https:\/\/redd\.it\//.test(item.postLink)) return null;
+  return { id: item.postLink, url: item.url, title: String(item.title || 'Мем'), postLink: item.postLink };
 }
 
-/* ---------- Картка ---------- */
-.card{
-  position:relative;aspect-ratio:5/7;overflow:hidden;
-  background:var(--card);
-  box-shadow:0 0 0 2px var(--card-edge),0 0 14px rgba(42,168,255,.45);
-  display:flex;flex-direction:column;
-}
-.card .img{flex:1;display:grid;place-items:center;font-size:42px;overflow:hidden}
-.card .img img{width:100%;height:100%;object-fit:cover;display:block}
-.card .title{
-  position:absolute;left:0;right:0;bottom:36px;padding:3px 8px;
-  font-size:11px;color:#1d2b55;background:rgba(200,218,245,.8);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-
-/* ---------- Серце ---------- */
-.heart{position:absolute;top:6px;right:8px;z-index:2;cursor:pointer;
-       font-size:22px;line-height:1;color:var(--heart);transition:color .2s}
-.heart::before{content:"♥"}
-.heart:hover{color:#7b85ff}
-input.save:checked ~ .heart{color:var(--heart-saved)}
-input.save:focus-visible ~ .heart{outline:2px solid var(--card-edge)}
-
-/* ---------- Зірки ---------- */
-.stars{display:flex;flex-direction:row-reverse;justify-content:center;
-       padding:6px 4px;background:var(--bar)}
-.stars input{position:absolute;opacity:0}
-.stars label{font-size:20px;line-height:1;cursor:pointer;padding:0 1px}
-.stars label::before{content:"☆";color:var(--star-off);transition:color .15s}
-.stars input:checked ~ label::before,
-.stars label:hover::before,
-.stars label:hover ~ label::before{content:"★";color:var(--star-on)}
-.stars input:focus-visible + label{outline:2px solid var(--card-edge)}
-
-/* ---------- Службові блоки ---------- */
-.msg{grid-column:1/-1;text-align:center;opacity:.75;padding:40px 0}
-#more{grid-column:1/-1;justify-self:center;padding:12px 28px}
-
-@media (max-width:700px){
-  aside{position:relative;width:100%;flex-direction:row;flex-wrap:wrap;align-items:center}
-  aside h1{width:100%}
-  aside::after{display:none}
-  .cat{flex:1}
-  main{margin-left:0;padding:24px 16px}
+async function fetchMemes(count) {
+  const response = await fetch(count === 1 ? API : `${API}/${count}`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  const items = count === 1 ? [data] : data.memes;
+  if (!Array.isArray(items)) throw new Error('Некоректна відповідь API');
+  const seen = new Set();
+  return items.map(normalize).filter(item => {
+    if (!item || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
 }
 
+function setView(next) {
+  view = next;
+  requestId++;
+  for (const [name, button] of Object.entries(buttons)) {
+    const active = name === next;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  heading.textContent = { all: 'Усі меми', saved: 'Збережене', random: 'Рандом мем' }[next];
+  refresh.hidden = next === 'saved';
+  status.textContent = '';
+  render();
+}
+
+function render() {
+  const items = view === 'all' ? allMemes : view === 'saved' ? Object.values(store.saved) : randomMeme ? [randomMeme] : [];
+  grid.replaceChildren(...items.map(createCard));
+  if (view === 'saved' && !items.length) status.textContent = 'Ще немає збережених мемів.';
+}
+
+function createCard(meme) {
+  const card = document.createElement('article');
+  card.className = 'card';
+  const wrap = document.createElement('div');
+  wrap.className = 'image-wrap';
+  const image = document.createElement('img');
+  image.src = meme.url;
+  image.alt = meme.title;
+  image.loading = 'lazy';
+  image.onerror = () => { image.alt = 'Зображення недоступне'; };
+  wrap.append(image);
+
+  const heart = document.createElement('button');
+  heart.type = 'button';
+  heart.className = 'heart';
+  const updateHeart = () => {
+    const saved = Boolean(store.saved[meme.id]);
+    heart.setAttribute('aria-pressed', String(saved));
+    heart.setAttribute('aria-label', saved ? 'Прибрати зі збереженого' : 'Зберегти мем');
+    heart.textContent = saved ? '♥' : '♡';
+  };
+  heart.addEventListener('click', () => {
+    if (store.saved[meme.id]) delete store.saved[meme.id];
+    else store.saved[meme.id] = meme;
+    persist();
+    if (view === 'saved') render(); else updateHeart();
+  });
+  updateHeart();
+  wrap.append(heart);
+
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  const title = document.createElement('h3');
+  title.className = 'card-title';
+  title.textContent = meme.title;
+  const source = document.createElement('a');
+  source.className = 'source';
+  source.href = meme.postLink;
+  source.target = '_blank';
+  source.rel = 'noopener noreferrer';
+  source.textContent = 'Джерело';
+  body.append(title, source);
+
+  const stars = document.createElement('div');
+  stars.className = 'stars';
+  stars.setAttribute('role', 'group');
+  stars.setAttribute('aria-label', `Оцінка мему: ${meme.title}`);
+  const updateStars = () => {
+    for (const star of stars.children) {
+      const value = Number(star.dataset.value);
+      const rating = Number(store.ratings[meme.id] || 0);
+      star.classList.toggle('selected', value <= rating);
+      star.setAttribute('aria-pressed', String(value === rating));
+    }
+  };
+  for (let value = 5; value >= 1; value--) {
+    const star = document.createElement('button');
+    star.type = 'button';
+    star.className = 'star';
+    star.dataset.value = String(value);
+    star.textContent = '★';
+    star.setAttribute('aria-label', `${value} з 5`);
+    star.addEventListener('click', () => {
+      store.ratings[meme.id] = value;
+      persist();
+      updateStars();
+    });
+    stars.append(star);
+  }
+  updateStars();
+  body.append(stars);
+  card.append(wrap, body);
+  return card;
+}
+
+async function loadAll(force = false) {
+  if (!force && allMemes.length) return;
+  const id = ++requestId;
+  status.textContent = 'Завантаження мемів…';
+  refresh.disabled = true;
+  try {
+    const memes = await fetchMemes(20);
+    if (id !== requestId) return;
+    if (!memes.length) throw new Error('Немає доступних мемів');
+    allMemes = memes;
+    status.textContent = '';
+    render();
+  } catch {
+    if (id === requestId) status.textContent = 'Не вдалося завантажити меми. Натисніть «Оновити», щоб спробувати ще раз.';
+  } finally { refresh.disabled = false; }
+}
+
+async function loadRandom() {
+  const id = ++requestId;
+  status.textContent = 'Шукаємо випадковий мем…';
+  refresh.disabled = true;
+  try {
+    let meme = null;
+    for (let attempt = 0; attempt < 2 && !meme; attempt++) {
+      const [candidate] = await fetchMemes(1);
+      if (candidate && candidate.id !== randomMeme?.id) meme = candidate;
+    }
+    if (id !== requestId) return;
+    if (!meme) throw new Error('Немає доступного мему');
+    randomMeme = meme;
+    status.textContent = '';
+    render();
+  } catch {
+    if (id === requestId) status.textContent = 'Не вдалося завантажити мем. Натисніть «Оновити», щоб спробувати ще раз.';
+  } finally { refresh.disabled = false; }
+}
+
+buttons.all.addEventListener('click', () => { setView('all'); loadAll(); });
+buttons.saved.addEventListener('click', () => setView('saved'));
+buttons.random.addEventListener('click', () => { setView('random'); loadRandom(); });
+refresh.addEventListener('click', () => view === 'random' ? loadRandom() : loadAll(true));
+setView('all');
+loadAll();
