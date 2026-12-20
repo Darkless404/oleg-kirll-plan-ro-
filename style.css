@@ -1,1 +1,134 @@
+const API = 'https://justmeme.wtf/api/v1';
+const PAGE = 15;                       // скільки карток на сторінку
+const grid = document.getElementById('grid');
+
+/* ---------- localStorage ---------- */
+const load = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+let saved   = new Map(load('memerate-saved', []));   // id -> мем
+let ratings = load('memerate-ratings', {});          // id -> 1..5
+
+/* ---------- Допоміжне ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = id => String(id).replace(/\W/g, '_');
+
+function findArray(d) {
+  if (Array.isArray(d)) return d;
+  for (const k of ['templates','trending','data','memes','items','results']) {
+    if (Array.isArray(d?.[k])) return d[k];
+    if (Array.isArray(d?.[k]?.items)) return d[k].items;
+  }
+  return [];
+}
+function normalize(raw, i = 0) {
+  if (!raw || typeof raw !== 'object') return null;
+  const image = ['image','image_url','imageUrl','url','thumbnail','thumbnail_url','preview','src']
+    .map(k => raw[k]).find(v => typeof v === 'string' && /^https?:\/\//.test(v));
+  return {
+    id: String(raw.id || raw.slug || `m-${i}`),
+    title: String(raw.name || raw.title || raw.caption || `Мем ${i + 1}`).slice(0, 60),
+    image
+  };
+}
+const fallback = ['🐱','💬','📷','💩','🥵','😍','🤡','💀','🐸','🗿','🔥','😭','🐶','😎','🤑']
+  .map((e, i) => ({ id: 'demo-' + i, title: 'Демо ' + (i + 1), emoji: e }));
+
+async function getJSON(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(x => x[1]);
+
+/* ---------- Завантаження: «Усі меми» і «Рандомний мем» ---------- */
+async function fetchTemplates() {
+  const data = await getJSON(`${API}/templates?limit=200`);
+  return findArray(data).map(normalize).filter(Boolean);
+}
+async function fetchList(cat) {
+  if (cat === 'all') return fetchTemplates();
+  // /random віддає один мем, тому робимо кілька запитів паралельно
+  const res = await Promise.allSettled(Array.from({ length: PAGE }, () => getJSON(`${API}/random`)));
+  const map = new Map();
+  res.filter(r => r.status === 'fulfilled').forEach((r, i) => {
+    const d = r.value;
+    const m = normalize(d.data || d.template || d, i);
+    if (m) map.set(m.id, m);
+  });
+  if (map.size < PAGE) {                 // добираємо зі шаблонів
+    const all = shuffle(await fetchTemplates());
+    for (const m of all) { if (map.size >= PAGE) break; map.set(m.id, m); }
+  }
+  return [...map.values()];
+}
+
+/* ---------- Рендер ---------- */
+let list = [], shown = 0, requestId = 0;
+
+function cardHTML(m) {
+  const k = uid(m.id), r = ratings[m.id] || 0;
+  const media = m.image
+    ? `<img src="${esc(m.image)}" alt="${esc(m.title)}" loading="lazy" referrerpolicy="no-referrer">`
+    : (m.emoji || '🖼️');
+  const stars = [5,4,3,2,1].map(n =>
+    `<input type="radio" name="rate-${k}" id="r-${k}-${n}" value="${n}" ${r === n ? 'checked' : ''}>` +
+    `<label for="r-${k}-${n}" title="${n}"></label>`).join('');
+  return `<article class="card" data-id="${esc(m.id)}">
+    <input class="hid save" type="checkbox" id="save-${k}" ${saved.has(m.id) ? 'checked' : ''}>
+    <label class="heart" for="save-${k}" title="Зберегти"></label>
+    <div class="img">${media}</div>
+    <div class="title">${esc(m.title)}</div>
+    <div class="stars">${stars}</div>
+  </article>`;
+}
+
+function render(reset = true) {
+  if (reset) { shown = 0; grid.innerHTML = ''; }
+  document.getElementById('more')?.remove();
+  const chunk = list.slice(shown, shown + PAGE);
+  shown += chunk.length;
+  grid.insertAdjacentHTML('beforeend', chunk.map(cardHTML).join(''));
+  if (!list.length) grid.innerHTML = '<div class="msg">Мемів не знайдено</div>';
+  if (shown < list.length) grid.insertAdjacentHTML('beforeend', '<button id="more">Показати ще</button>');
+  // якщо картинка не завантажилась — показуємо іконку
+  grid.querySelectorAll('.img img').forEach(img => img.onerror = () => img.replaceWith('🖼️'));
+}
+
+async function showCategory(cat) {
+  const id = ++requestId;
+  grid.innerHTML = '<div class="msg">Завантаження…</div>';
+  try {
+    list = await fetchList(cat);
+    if (!list.length) throw new Error('empty');
+    if (id === requestId) render();
+  } catch (e) {
+    if (id !== requestId) return;
+    list = fallback;
+    render();
+    grid.insertAdjacentHTML('afterbegin',
+      '<div class="msg">Не вдалося завантажити меми з API. Показано демо-картки.</div>');
+  }
+}
+
+/* ---------- Події ---------- */
+// click (а не change), щоб повторне натискання «Рандомний мем» давало нову добірку
+document.querySelectorAll('input[name="cat"]').forEach(r =>
+  r.addEventListener('click', () => showCategory(r.id.replace('c-', ''))));
+
+// серце і зірки (делегування, бо картки створюються динамічно)
+grid.addEventListener('change', e => {
+  const card = e.target.closest('.card'); if (!card) return;
+  const id = card.dataset.id;
+  if (e.target.classList.contains('save')) {
+    if (e.target.checked) saved.set(id, list.find(m => m.id === id) || saved.get(id));
+    else saved.delete(id);
+    store('memerate-saved', [...saved]);
+  } else if (e.target.name?.startsWith('rate-')) {
+    ratings[id] = Number(e.target.value);
+    store('memerate-ratings', ratings);
+  }
+});
+grid.addEventListener('click', e => { if (e.target.id === 'more') render(false); });
+
+showCategory('random');
 
